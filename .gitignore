@@ -1,0 +1,17 @@
+.DS_Store
+._*
+/dist/
+/out/
+__pycache__/
+*.pyc
+*.log
+*.pdb
+*.user
+**/obj/
+**/bin/
+state.json
+*.pgn
+.env
+.env.*
+.vscode/
+.idea/

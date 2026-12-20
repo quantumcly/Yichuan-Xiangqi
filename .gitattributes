@@ -1,0 +1,10 @@
+* -text
+*.png binary
+*.icns binary
+*.ico binary
+*.exe binary
+*.dll binary
+*.tar.gz binary
+*.zip binary
+*.nnue binary
+engine/pikafish binary
