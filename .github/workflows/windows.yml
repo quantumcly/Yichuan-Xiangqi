@@ -1,5 +1,6 @@
 name: Windows desktop verification
 on:
+  workflow_call:
   workflow_dispatch:
   push:
     branches: [main]
@@ -24,6 +25,10 @@ jobs:
           dotnet-version: '8.0.x'
       - name: Build the 64-bit executable
         run: python windows/build.py
+      - name: Package and extract the exact download for verification
+        run: |
+          python tools/package.py windows
+          Expand-Archive -LiteralPath dist/release/Yichuan-Windows-x64-1.1.0.zip -DestinationPath dist/test
       - name: Check WebView2 runtime
         shell: pwsh
         run: |
@@ -40,10 +45,17 @@ jobs:
           }
       - name: Exercise WebView2, Pikafish, cancellation and Chinese scores
         shell: pwsh
-        working-directory: dist/windows/Yichuan
+        working-directory: dist/test/Yichuan
         run: |
           Get-FileHash .\Yichuan.exe | Format-List
           $p = Start-Process -FilePath .\Yichuan.exe -ArgumentList '--self-test' -PassThru
           if (!$p.WaitForExit(105000)) { throw 'Self-test timed out' }
           Get-Content .\Yichuan-self-test.log -Encoding UTF8
           if ($p.ExitCode -ne 0) { throw "Self-test failed $($p.ExitCode)" }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows-release
+          path: dist/release/*.zip
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 3

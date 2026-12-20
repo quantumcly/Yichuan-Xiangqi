@@ -259,3 +259,38 @@ input[type=radio]{accent-color:var(--red);margin:0;cursor:pointer}
   .palette .study-top p{font-size:13px}
   .edit-save .btn{height:45px}
 }
+/* Per-ply WDL view. Keep transport, notes and board usable on short screens. */
+#trend .record-title{justify-content:flex-start;gap:12px;padding:0 14px;border-bottom:1px solid #b1956c22}
+#trend .record-title button{font-size:15px;color:#856f59;position:relative;height:100%;padding:0 4px;gap:6px}
+#trend .record-title button:last-child{font-size:13px;margin-left:auto}
+#trend .record-title button.selected{font-weight:650;color:var(--red)}
+#trend .record-title .selected:after{content:"";position:absolute;bottom:0;left:4px;right:3px;height:2px;background:var(--red);border-radius:2px}
+#trend .record-title button .ico{width:18px;height:18px}
+#odds:not([hidden])~.columns,#odds:not([hidden])~#turns{display:none}
+#odds{flex:1;display:flex;min-height:112px;flex-direction:column;padding:0 17px;overflow:auto}
+.probabilities,.progress,.axis-labels,.scale{display:flex;align-items:center;justify-content:space-between;font-variant-numeric:tabular-nums}
+.probabilities{font-size:13px;padding:12px 0 14px;gap:5px;line-height:1.35;color:#8c6328}
+.probabilities span:first-child{color:#ad3226}
+.probabilities span:last-child{color:#214e45}
+.probabilities b{font-weight:650;font-size:15px}
+.plotwrap{position:relative;flex:1;display:flex;min-height:44px;gap:6px}
+.scale{flex-direction:column;color:#918068;font:10px system-ui;align-items:flex-end;line-height:1;margin:-4px 0;min-width:28px}
+#curve{flex:1;position:relative;cursor:crosshair;margin:0 5px 0 0}
+#curve svg{width:100%;height:100%;position:absolute;inset:0;overflow:visible;pointer-events:none}
+.axis-labels{color:#887759;font-size:11px;margin:8px 0 0 32px}
+.axis-labels strong{color:#554534;font-weight:500;font-size:12px}
+.progress{font-size:11.5px;padding:8px 0;gap:5px;color:#79684d}
+.progress button{color:#1e6055;padding:1px 2px}
+.progress span:first-child{margin-right:auto}
+.record:has(#odds:not([hidden])):has(#note:not([hidden])) #analysis:not([hidden]){max-height:43px}
+@media(max-height:790px),(max-width:1040px){
+  #trend .record-title{gap:6px;padding:0 10px}
+  #trend .record-title button{font-size:14px}
+  #odds{padding:0 11px}
+  .probabilities{padding:6px 0 9px;font-size:12px}
+  .probabilities b{font-size:13px}
+  .progress{font-size:11px;padding:4px 0}
+  .axis-labels{margin-top:5px}
+  .record:has(#odds:not([hidden])) #note,.record:has(#odds:not([hidden])) #analysis{max-height:34px;padding:4px;font-size:12px}
+  .record:has(#odds:not([hidden])){overflow:auto}
+}

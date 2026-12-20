@@ -1,0 +1,108 @@
+{
+  "Yichuan-Mac-AppleSilicon-1.0.zip": {
+    "sha256": "787648efd70b434b55362936138963d39815667534d3dc2ebfa02edc7085cd18",
+    "members": {
+      "弈川Mac版/弈川.app/Contents/Info.plist": {
+        "mode": "0644",
+        "sha256": "4084102109d24c257012099c14d3b53757d1d78daee129fb472bbb26e76e36ff"
+      },
+      "弈川Mac版/弈川.app/Contents/MacOS/Yichuan": {
+        "mode": "0755",
+        "sha256": "3cb4457f0de4d6750e69c562f7f2ed33f621a84d48b6768038fb9c60821b6333"
+      },
+      "弈川Mac版/弈川.app/Contents/Resources/AppIcon.icns": {
+        "mode": "0644",
+        "sha256": "e7938e2be5a7a881c6c38a01ab6ab1c3f04e38ee9cb6eaedd204f6d0ec438c96"
+      },
+      "弈川Mac版/弈川.app/Contents/Resources/bridge.js": {
+        "mode": "0644",
+        "sha256": "8705f0c41668ad6dae3f8170d7700577ebc50c860053300b5d78f61b4760c9cc"
+      },
+      "弈川Mac版/弈川.app/Contents/Resources/engine/AUTHORS": {
+        "mode": "0644",
+        "sha256": "0358f129f8f5c604c032916b8c315fec5bc3151ebdae51456b4fad27895abfbe"
+      },
+      "弈川Mac版/弈川.app/Contents/Resources/engine/Copying.txt": {
+        "mode": "0644",
+        "sha256": "3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986"
+      },
+      "弈川Mac版/弈川.app/Contents/Resources/engine/NNUE-License.md": {
+        "mode": "0644",
+        "sha256": "7f3320aa61ceefecec1d5cd158d6d1d2a8adde93728e83a79448df50903c367b"
+      },
+      "弈川Mac版/弈川.app/Contents/Resources/engine/README.md": {
+        "mode": "0644",
+        "sha256": "12dd6d38b400b6461c73cfbdab9e4101de72c70ec575675ca028714c3e28ea52"
+      },
+      "弈川Mac版/弈川.app/Contents/Resources/engine/pikafish": {
+        "mode": "0755",
+        "sha256": "db3af009da121fe471ff6e0ebe79de15d2c4fea60a0f1c585dbad06aeb9b17b4"
+      },
+      "弈川Mac版/弈川.app/Contents/Resources/engine/pikafish.nnue": {
+        "mode": "0644",
+        "sha256": "7d13d73569a9b571ba0eb20cf1596247bc2a42738967e61afef6482b231e900e"
+      },
+      "弈川Mac版/弈川.app/Contents/Resources/engine/source/Pikafish-2026-09-06.tar.gz": {
+        "mode": "0644",
+        "sha256": "5befd4715f84e775520f5374febc4ccd301b31705ec754d9dc8e82118a5cbc8b"
+      },
+      "弈川Mac版/弈川.app/Contents/Resources/web/ai.js": {
+        "mode": "0644",
+        "sha256": "5d9256f0ee6f5411157527ce71a93b0b33e98e0222bc4c5bcf45dbf20dc2d117"
+      },
+      "弈川Mac版/弈川.app/Contents/Resources/web/app.js": {
+        "mode": "0644",
+        "sha256": "02a3bbfad708f9d676f55189198f49b5cfc89106b6faf82aaf4e90bf559c9564"
+      },
+      "弈川Mac版/弈川.app/Contents/Resources/web/board.js": {
+        "mode": "0644",
+        "sha256": "3b08c9e13f247af319a44f7619ab913f875d1db40c4153538808cddf6f330807"
+      },
+      "弈川Mac版/弈川.app/Contents/Resources/web/index.html": {
+        "mode": "0644",
+        "sha256": "e48394a69586667e8f29a03b24f736c7267a15f33de43d3f08d39888515351e0"
+      },
+      "弈川Mac版/弈川.app/Contents/Resources/web/rivals.png": {
+        "mode": "0644",
+        "sha256": "8558e4f4bfe7c0cc8d345b961ba396be243f468729253f2e5f6891a6a2531a1d"
+      },
+      "弈川Mac版/弈川.app/Contents/Resources/web/river.png": {
+        "mode": "0644",
+        "sha256": "d1cfb0d2af564fdf9386c0baa080cbb7538071600a1d424cd6020e3594c34ec5"
+      },
+      "弈川Mac版/弈川.app/Contents/Resources/web/rules.js": {
+        "mode": "0644",
+        "sha256": "2e5ef9caf5d7aab338a5b5ce642ffc9735a6e51686f2cdf87f1c6d9dbdb0f6e1"
+      },
+      "弈川Mac版/弈川.app/Contents/Resources/web/score.js": {
+        "mode": "0644",
+        "sha256": "e308c25a73779b12d0287f2e294a0739404e3adc8c359f9b602db66e955e2612"
+      },
+      "弈川Mac版/弈川.app/Contents/Resources/web/style.css": {
+        "mode": "0644",
+        "sha256": "833ee740b5d39f56e6adde2db28ac060f35d9c205fb780fdc1cb2bd9c3bc840d"
+      },
+      "弈川Mac版/弈川.app/Contents/_CodeSignature/CodeResources": {
+        "mode": "0644",
+        "sha256": "0ce2d2d5c4057e7196735c252c1441e332cf9c980faf246cea01f437ce94ab8e"
+      },
+      "弈川Mac版/使用说明.txt": {
+        "mode": "0644",
+        "sha256": "1b4a1daadb04ea960888aab515a40c815568e598ec40d214c2606ca743bd55bc"
+      }
+    }
+  },
+  "Yichuan-Web-1.0.zip": {
+    "sha256": "323c151fd9ffa02d56aca4b30acfd8e64fb20ed93cdde4d9400c6352d14c47a5",
+    "members": {
+      "弈川网页版/弈川.html": {
+        "mode": "0644",
+        "sha256": "a7ff1a412ece126556a7cbcda29fe740e93ac2b4210d142829ccdd635cf60da6"
+      },
+      "弈川网页版/使用说明.txt": {
+        "mode": "0644",
+        "sha256": "605aa0730ae9db7f41c55810038a3cf24cf536a998bced7c78b3966f08a06b2f"
+      }
+    }
+  }
+}

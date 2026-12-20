@@ -99,7 +99,7 @@ namespace Yichuan
             {"river.png","image/png"}, {"rivals.png","image/png"}, {"ai.js","text/javascript; charset=utf-8"},
             {"app.js","text/javascript; charset=utf-8"}, {"rules.js","text/javascript; charset=utf-8"},
             {"score.js","text/javascript; charset=utf-8"}, {"board.js","text/javascript; charset=utf-8"},
-            {"desktop.js","text/javascript; charset=utf-8"}
+            {"desktop.js","text/javascript; charset=utf-8"}, {"trend.js","text/javascript; charset=utf-8"}
         };
         readonly WebView2 view = new WebView2();
         readonly Engine engine = new Engine(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "engine"));

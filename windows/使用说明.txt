@@ -9,7 +9,8 @@ https://developer.microsoft.com/microsoft-edge/webview2/
 在「新对局」选执红、执黑和棋力。专业档使用 Pikafish 引擎，每步可设 2 到 60 秒。
 点击棋子再点落点，或直接拖动。箭头键逐手回看，空格播放或暂停。
 在「棋谱库」打开练习谱。在「自由打谱」中导入棋谱，也可点「新建棋谱 → 摆设局面」进行残局研究。
-Ctrl+S 存谱，Ctrl+O 导入。请用「导出 → 弈川 JSON」保存全部变化和评注。PGN 和中文 TXT 可分享单条主线。
+对弈和打谱时，点「胜率图」逐手分析红胜、和棋和黑胜。鼠标悬停可查看每手估计，点击曲线跳到该局面。分析可暂停或重算。
+Ctrl+S 存谱，Ctrl+O 导入。请用「导出 → 弈川 JSON」保存全部变化、评注和已分析的胜率。PGN 和中文 TXT 可分享单条主线。
 棋谱库及进度文件保存在 %LOCALAPPDATA%\Yichuan\state.json。退出程序后可复制文件备份。测试和存谱都无需管理员权限。
 
 WebView2 SDK 的许可与第三方声明见 WebView2-LICENSE.txt 和 WebView2-NOTICE.txt。

@@ -41,7 +41,7 @@ def dependencies(cache, working):
 
 def assets(working):
     files = ['index.html', 'style.css', 'river.png', 'rivals.png', 'ai.js',
-             'rules.js', 'score.js', 'board.js', 'app.js']
+             'rules.js', 'score.js', 'board.js', 'trend.js', 'app.js']
     target = working / 'web'
     target.mkdir()
     for f in files:

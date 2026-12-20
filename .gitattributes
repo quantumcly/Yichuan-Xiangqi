@@ -9,3 +9,9 @@
 *.nnue binary
 engine/pikafish binary
 engine/NNUE-License.md whitespace=cr-at-eol
+legacy/1.0/*.z binary
+wasm/pikafish-worker.js binary
+# Preserve the third-party copyright notices verbatim, and diff context lines.
+wasm/Emscripten-LICENSE.txt -whitespace
+wasm/ThirdPartyNotices.txt -whitespace
+wasm/single-thread.patch -whitespace

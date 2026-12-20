@@ -2,6 +2,7 @@
 'use strict';
 const $=id=>document.getElementById(id), doc=document, $$=query=>Array.from(doc.querySelectorAll(query));
 const paths={
+  chart:'M3 3v18h18M5 15l5-6 4 4 7-8',
   fight:'M3 3l4 1 12 12-3 3L4 7zM14 21l7-7m-3 4 3 3M21 3l-4 1-3 3 3 3 3-3zM8 13l-3 3 3 3 3-3m-8-2 7 7m-4-3-3 3',
   study:'M4 4h16v16H4zM4 9.3h16M4 14.7h9M9.3 4v16M14.7 4v6m.2 4.5a2.6 2.6 0 1 0 5.2 0 2.6 2.6 0 1 0-5.2 0',
   books:'M3 4h4v16H3zM8 4h4v16H8zM3 8h9m-9 9h9m2-12 4-1 4 15-4 1zM17.3 17l3.8-1',
@@ -33,7 +34,7 @@ const btn=(act,label,img='',primary=false)=>button(act,label,img,'btn'+(primary?
 const attr=(a,b)=>a===b?' selected':'';
 const options=(values,current,tail='')=>values.map(v=>`<option value="${v}"${attr(v,current)}>${v}${tail}</option>`).join('');
 const byAct=act=>doc.querySelector('[data-act="'+act+'"]');
-const popup=$('dialog'), native=window.Native, pro=native?.available;
+const popup=$('dialog'), native=window.Native, engine=native?.available?native:window.WebFish, pro=!!engine;
 const shortcut=/Mac|iPhone|iPad/i.test(navigator.platform)?'⌘':'Ctrl+';
 const names=pro?['','入门','初级','进阶','高手','专业']:['','入门','初级','进阶','挑战','精英'];
 const strength=pro?['练习基本走法','浅层搜索，适合熟悉攻防','皮卡鱼 · 搜索至 5 层','皮卡鱼 · 每步 1 秒','皮卡鱼 · 完整搜索']:['练习基本走法','熟悉攻防','练习战术','本地搜索 · 0.6 秒','本地搜索 · 1.2 秒'];
@@ -50,7 +51,7 @@ function newGame(side,level,fen=XQ.START) {
   return session(rec,{human:side,level,flip:side==='b'});
 }
 const storeKey='yichuan_1';
-const defaults={sound:true,numbers:true,guides:true,classic:true,motion:true,speed:1.5,threads:4,time:5};
+const defaults={trend:false,trendTime:420,sound:true,numbers:true,guides:true,classic:true,motion:true,speed:1.5,threads:4,time:5};
 let store={mode:'game',settings:{...defaults},game:newGame('w',3),study:session(newRecord()),shelf:[]};
 let startupError;
 try{
@@ -58,6 +59,7 @@ try{
   if(stored) {const saved=JSON.parse(stored);store={...store,...saved,settings:{...defaults,...saved.settings}};}
 }catch(e){startupError='无法读取本地进度，请检查存储空间';}
 const cfg=store.settings;
+if(pro)cfg.threads=Math.max(1,Math.min(cfg.threads,engine.maxThreads));
 let s, hist, notation, pos, legal, end, selected=null, hint='', running=false, task=0, busy='', detail='',paused=false;
 let toastTimer, playTimer, ctx;
 const isGame=()=>store.mode==='game', atEnd=()=>s.at===s.rec.moves.length;
@@ -122,7 +124,8 @@ function load() {
   s.at=Math.max(0,Math.min(s.at,hist.length-1));compute();
 }
 function stop() {
-  task++; if(busy)native?.stop(); busy='';detail='';hint='';selected=null;paused=false;
+  trend.cancel();
+  task++; if(busy)engine?.stop(); busy='';detail='';hint='';selected=null;paused=false;
   clearTimeout(playTimer);running=false;
 }
 function switchTo(mode) {
@@ -208,10 +211,11 @@ function render(anim) {
   $('note').innerHTML=note?button('note',esc(note),'note'):'';
   $('note').hidden=!note;
   $('recordHeading').textContent=isGame()?'着法记录':'棋谱着法';
-  rows();
+  trend.render();rows();
 }
 
 function trim(line,n){
+  if(line.wdl)line.wdl.length=Math.min(line.wdl.length,n+1);
   line.moves.length=n;line.result='*';delete line.reason;
   for(const k in line.notes)if(+k>n)delete line.notes[k];
 }
@@ -314,7 +318,7 @@ async function search(isHint){
       const params={fen:XQ.fen(hist[startAt]),moves:s.rec.moves.slice(startAt,s.at),
         threads:level>=5?cfg.threads:2,time:isHint?1500:level===5?cfg.time*1000:1000};
       if(level===3)params.depth=5;
-      answer=await native.search(params,data=>{
+      answer=await engine.search(params,data=>{
         if(key!==task)return;
         info=data;detail='深度 '+data.depth+' · '+(data.time/1000).toFixed(1)+' 秒';printStatus();
       });
@@ -323,12 +327,13 @@ async function search(isHint){
       answer=result.move;info={...result,pv:[answer]};
     }
     if(key!==task)return;
+    if(info?.wdl)trend.choose(s.at,info);
     if(!legal.includes(answer))throw Error('引擎未返回合法着法');
     if(!isHint)await wait(Math.max(0,520-(performance.now()-started)));
     if(key!==task)return;
     busy='';detail='';
     if(isHint){
-      hint=answer;render();analysis(info,answer);rows();
+      hint=answer;render();analysis(info,answer);rows();persist();
     }else move(answer);
   } catch(e){
     if(key!==task||e.name==='AbortError')return;
@@ -337,6 +342,7 @@ async function search(isHint){
 }
 function respond(){
   if(computerTurn()&&!running&&!busy&&!popup.open&&!paused)search(false);
+  else trend.schedule();
 }
 function modal(title,content,footer='',wide=false){
   if(!popup.open){stop();render();}
@@ -362,9 +368,11 @@ function settings(){
   modal('设置',toggle('sound','落子音效')+toggle('numbers','棋盘路数')+toggle('guides','显示合法落点')+
     toggle('classic','使用繁体棋子')+toggle('motion','走棋动画')+
     `<label class="line">自动打谱间隔<select id="speed">${options([.5,1,1.5,2,3,5],cfg.speed,' 秒')}</select></label>
+    ${pro?`<label class="line">胜率图每个局面用时<select id="trendTime">${options([200,420,1000,2500],cfg.trendTime,' 毫秒')}</select></label>`:''}
     ${pro?`<label class="line">专业档每步思考时间<select id="seconds">${options([2,5,10,15,30,60],cfg.time,' 秒')}</select></label>
-    <label class="line">专业档与分析线程数<select id="threads">${options([1,2,4,6,8].filter(v=>v<=native.maxThreads),cfg.threads)}</select></label>`:''}
-    <p class="sub">${pro?'Pikafish 2026-09-06 · NNUE 已就绪':'浏览器版使用轻量引擎。专业档请使用 Windows 或 Mac 客户端。'}</p>
+    <label class="line">专业档与分析线程数<select id="threads">${options([1,2,4,6,8].filter(v=>v<=engine.maxThreads),cfg.threads)}</select></label>`:''}
+    <p class="sub">${pro?'Pikafish 2026-09-06 · NNUE':'此版使用轻量引擎。专业档可选离线网页专业版或桌面版。'}</p>
+    <p class="sub">胜率图按红胜、和棋、黑胜分别显示引擎估计。横轴每一步为一手，点图回看，当局胜率随深度变化。调整分析用时后可点「重算」。</p>
     <p class="sub">按 ← → 逐步看谱，空格自动播放。按 ${shortcut}S 存谱，${shortcut}O 导入。</p>`,btn('apply','完成','',true));
 }
 let startMode='';
@@ -378,7 +386,7 @@ function levels(kind) {
   modal(kind==='difficulty'?'调整棋力':practice?'从当前局面实战':'新对局',
     (kind==='difficulty'?'':sides)+`<h3>电脑棋力</h3><div class="levels">${choices}</div>`+
     (pro?`<label class="line">专业档每步用时<select id="seconds">${options([2,5,10,15,30,60],cfg.time,' 秒')}</select></label>`:'')+
-    `<p class="sub">${kind==='difficulty'?'下一次电脑走棋时生效。':(practice?sideName(pos.side)+'先走。':'红方先走。')+(g.rec.moves.length?'当前对局将自动存入棋谱库。':'')}${pro?'':' 浏览器版使用轻量引擎。'}</p>`,
+    `<p class="sub">${kind==='difficulty'?'下一次电脑走棋时生效。':(practice?sideName(pos.side)+'先走。':'红方先走。')+(g.rec.moves.length?'当前对局将自动存入棋谱库。':'')}${pro?'':' 当前为轻量版。'}</p>`,
     btn('close','取消')+btn('start',kind==='difficulty'?'确定':'开始对弈','',true));
 }
 function launch(){
@@ -394,10 +402,13 @@ function launch(){
   store.game=newGame(side,level,startMode==='practice'?XQ.fen(pos):XQ.START);
   close();switchTo('game');
 }
+function signature(line){
+  return JSON.stringify(line,(key,value)=>key==='wdl'?undefined:value);
+}
 function archive(old){
-  if(old.discarded || (old===store.study&&Score.samples.some(r=>JSON.stringify(old.rec)===JSON.stringify(r))&&!old.branches.length))return;
+  if(old.discarded || (old===store.study&&Score.samples.some(r=>signature(old.rec)===signature(r))&&!old.branches.length))return;
   if(!old.rec.moves.length&&!old.branches.length&&!Object.keys(old.rec.notes).length&&old.rec.fen===XQ.START)return;
-  const same=store.shelf.some(x=>JSON.stringify(x.rec)===JSON.stringify(old.rec)&&JSON.stringify(x.branches)===JSON.stringify(old.branches));
+  const same=store.shelf.some(x=>signature(x.rec)===signature(old.rec)&&signature(x.branches)===signature(old.branches));
   if(!same)store.shelf.unshift({id:uid(),date:Date.now(),rec:clone(old.rec),branches:clone(old.branches),auto:true});
 }
 function openStudy(rec,id=null,branches=[],at=0){
@@ -499,14 +510,14 @@ function exportContent(){
   const kind=$('format').value,r=s.rec;
   $('out').value=kind==='fen'?XQ.fen(pos):kind==='pgn'?Score.pgn(r):kind==='txt'?Score.text(r):
     JSON.stringify({yichuan:1,rec:r,branches:s.branches},null,2);
-  $('exportNote').textContent=kind==='json'?'包含全部变化和评注。':kind==='fen'?'仅导出当前棋盘局面。':'仅导出当前主线和评注。保留全部变化请选择弈川 JSON。';
+  $('exportNote').textContent=kind==='json'?'包含全部变化、评注和已计算的胜率图。':kind==='fen'?'仅导出当前棋盘局面。':'仅导出当前主线和评注。保留全部变化请选择弈川 JSON。';
 }
 function exportForm(){
   modal('导出棋谱',`<label class="line">文件格式<select id="format"><option value="txt">中文棋谱 · TXT</option><option value="pgn">ICCS · PGN</option>
     <option value="json">弈川棋谱 · JSON</option><option value="fen">当前局面 · FEN</option></select></label>
     <textarea id="out" readonly rows="8" spellcheck="false"></textarea><p class="sub" id="exportNote"></p>`,
     btn('copy','复制文本','copy')+btn('write','保存文件','export',true));
-  $('format').onchange=exportContent;if(s.branches.length)$('format').value='json';exportContent();
+  $('format').onchange=exportContent;if(s.branches.length||s.rec.wdl?.some(Boolean))$('format').value='json';exportContent();
 }
 async function copyText(){
   const box=$('out');box.focus();box.select();
@@ -601,6 +612,8 @@ async function action(name){
   if(draft&&op!=='sound')return diagramAction(op,id);
   const item=()=>store.shelf.find(x=>x.id===id);
   switch(op){
+    case 'trend': trend.toggle(true);return;
+    case 'list': trend.toggle(false);rows();return;
     case 'first': return seek(0);
     case 'last': return seek(hist.length-1);
     case 'prev': return seek(s.at-1);
@@ -621,6 +634,7 @@ async function action(name){
     case 'apply':
       for(const k of ['sound','numbers','guides','classic','motion']) cfg[k]=$('opt'+k).checked;
       cfg.speed=+$('speed').value;
+      if($('trendTime'))cfg.trendTime=+$('trendTime').value;
       if(pro){cfg.threads=+$('threads').value;cfg.time=+$('seconds').value;}
       close();render();persist();break;
     case 'flip': s.flip=!s.flip;selected=null;board();persist();break;
@@ -676,6 +690,21 @@ doc.addEventListener('keydown',e=>{
     e.preventDefault();
     if(key==='cancelHint'&&busy==='move')return;
     if(!byAct(key)?.disabled)action(key).catch(error);
+  }
+});
+Score.samples.forEach((r,i)=>{if(Trend.samples[i].length===r.moves.length+1)r.wdl=Trend.samples[i];});
+const trend=Trend.init({
+  state:()=>({s,hist,cfg,notation,blocked:!!busy||computerTurn()||!!draft||popup.open}),
+  seek,error,
+  save:()=>{
+    // A background search may complete after 'Save'. Only refresh the cache
+    // for a saved line that still represents this exact position history.
+    const item=s.id&&store.shelf.find(x=>x.id===s.id);
+    if(item&&item.rec.fen===s.rec.fen&&item.rec.moves.join(' ')===s.rec.moves.join(' ')){
+      if(s.rec.wdl)item.rec.wdl=clone(s.rec.wdl);
+      else delete item.rec.wdl;
+    }
+    persist();
   }
 });
 Board.init(tap,canMove);

@@ -132,6 +132,16 @@
     if (data.notes != null) {
       for (const [n, value] of Object.entries(data.notes)) note(value, n);
     }
+    if (data.wdl != null) {
+      if (!Array.isArray(data.wdl) || data.wdl.length > r.moves.length + 1)
+        throw Error('胜率图长度与棋谱不符');
+      r.wdl = data.wdl.map((p,i) => {
+        if (p === null) return null;
+        if (!Array.isArray(p) || p.length !== 4 || !p.every(n=>Number.isInteger(n)&&n>=0&&n<=1000)
+            || p[0]+p[1]+p[2] !== 1000 || p[3]>300) throw Error('第 '+i+' 手的胜率数据无效');
+        return p.slice();
+      });
+    }
     return r;
   }
 

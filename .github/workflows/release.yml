@@ -1,0 +1,80 @@
+name: Build, verify and publish Yichuan
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/release.yml'
+permissions:
+  contents: read
+concurrency:
+  group: release-1-1-0
+  cancel-in-progress: false
+jobs:
+  windows:
+    uses: ./.github/workflows/windows.yml
+  mac-and-web:
+    runs-on: macos-15
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Build the Universal 2 app
+        run: ./build.sh
+      - name: Verify UCI, rules, notation and chart orientation
+        run: |
+          ./native/tests/check.sh
+          node --test tests/*.js
+      - name: Produce Mac, offline web and historical archives
+        run: |
+          python3 tools/package.py mac
+          python3 tools/package.py web
+          python3 tools/package.py lite
+          python3 legacy/rebuild.py
+      - name: Verify both slices in the distributed Mac package
+        run: |
+          ditto -x -k dist/release/Yichuan-macOS-Universal-1.1.0.zip "$RUNNER_TEMP/unpacked"
+          app="$RUNNER_TEMP/unpacked/弈川Mac版/弈川.app"
+          codesign --verify --deep --strict --all-architectures "$app"
+          lipo "$app/Contents/MacOS/Yichuan" -verify_arch arm64 x86_64
+          lipo "$app/Contents/Resources/engine/pikafish" -verify_arch arm64 x86_64
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mac-and-web-release
+          path: dist/release/*.zip
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 3
+  publish:
+    if: github.repository == 'quantumcly/Yichuan-Xiangqi' && github.ref == 'refs/heads/main'
+    needs: [windows, mac-and-web]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout: docs/release.md
+          sparse-checkout-cone-mode: false
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist/release
+          pattern: '*-release'
+          merge-multiple: true
+      - name: Publish new release with SHA-256 checksums
+        working-directory: dist/release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          packages=(Yichuan-*.zip)
+          test "${#packages[@]}" -eq 6
+          sha256sum "${packages[@]}" > SHA256SUMS.txt
+          sha256sum --check SHA256SUMS.txt
+          gh release create v1.1.0 --target "$GITHUB_SHA" \
+            --title "弈川 1.1.0 · Windows、Mac 与离线网页版，新增胜率图" \
+            --notes-file ../../docs/release.md "${packages[@]}" SHA256SUMS.txt

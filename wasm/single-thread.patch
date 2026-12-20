@@ -1,0 +1,205 @@
+--- a/src/thread.cpp
++++ b/src/thread.cpp
+@@ -43,8 +43,7 @@
+ 
+ namespace Stockfish {
+ 
+-// Constructor launches the thread and waits until it goes to sleep
+-// in idle_loop(). Note that 'searching' and 'exit' should be already set.
++// Yichuan, 2026-12-20: run one search synchronously inside a Web Worker.
+ Thread::Thread(Search::SharedState&                    sharedState,
+                std::unique_ptr<Search::ISearchManager> sm,
+                usize                                   n,
+@@ -54,18 +53,7 @@
+     idx(n),
+     idxInNuma(numaN),
+     totalNuma(totalNumaCount),
+-    nthreads(sharedState.options["Threads"]),
+-    stdThread(
+-      create_native_thread(NativeThreadOptions{}.setLargeStack(true), &Thread::idle_loop, this)) {
+-
+-    if (!stdThread.joinable())
+-    {
+-        std::cerr << "Failed to create search thread\n";
+-        std::exit(EXIT_FAILURE);
+-    }
+-
+-    wait_for_search_finished();
+-
++    nthreads(1), searching(false) {
+     run_custom_job([this, &binder, &sharedState, &sm, n]() {
+         // Use the binder to [maybe] bind the threads to a NUMA node before doing
+         // the Worker allocation. Ideally we would also allocate the SearchManager
+@@ -79,18 +67,8 @@
+ }
+ 
+ 
+-// Destructor wakes up the thread in idle_loop() and waits
+-// for its termination. Thread should be already waiting.
+-Thread::~Thread() {
+-
+-    assert(!searching);
+-
+-    exit = true;
+-    start_searching();
+-    stdThread.join();
+-}
++Thread::~Thread() = default;
+ 
+-// Wakes up the thread that will start the search
+ void Thread::start_searching() {
+     assert(worker != nullptr);
+     run_custom_job([this]() { worker->start_searching(); });
+@@ -102,23 +80,8 @@
+     run_custom_job([this]() { worker->clear(); });
+ }
+ 
+-// Blocks on the condition variable until the thread has finished searching
+-void Thread::wait_for_search_finished() {
+-
+-    std::unique_lock<std::mutex> lk(mutex);
+-    cv.wait(lk, [&] { return !searching; });
+-}
+-
+-// Launching a function in the thread
+-void Thread::run_custom_job(std::function<void()> f) {
+-    {
+-        std::unique_lock<std::mutex> lk(mutex);
+-        cv.wait(lk, [&] { return !searching; });
+-        jobFunc   = std::move(f);
+-        searching = true;
+-    }
+-    cv.notify_one();
+-}
++void Thread::wait_for_search_finished() {}
++void Thread::run_custom_job(std::function<void()> f) { f(); }
+ 
+ void Thread::ensure_network_replicated() { worker->ensure_network_replicated(); }
+ 
+--- a/src/numa.h
++++ b/src/numa.h
+@@ -957,18 +957,8 @@
+ 
+     template<typename FuncT>
+     void execute_on_numa_node(NumaIndex n, FuncT&& f) const {
+-        NativeThread th = create_native_thread(NativeThreadOptions{}, [this, &f, n]() {
+-            bind_current_thread_to_numa_node(n);
+-            std::forward<FuncT>(f)();
+-        });
+-
+-        if (!th.joinable())
+-        {
+-            std::cerr << "Failed to execute function on NUMA node\n";
+-            std::exit(EXIT_FAILURE);
+-        }
+-
+-        th.join();
++        // Yichuan, 2026-12-20: WebAssembly has a single memory domain.
++        std::forward<FuncT>(f)();
+     }
+ 
+     std::vector<std::set<CpuIndex>> nodes;
+--- a/src/engine.cpp
++++ b/src/engine.cpp
+@@ -46,7 +46,7 @@
+ 
+ namespace NN = Eval::NNUE;
+ 
+-int MaxThreads = std::max(1024, 4 * int(get_hardware_concurrency()));
++int MaxThreads = 1;  // Yichuan, 2026-12-20: synchronous Web Worker
+ 
+ // The default configuration will attempt to group L3 domains up to 32 threads.
+ // This size was found to be a good balance between the Elo gain of increased
+--- a/src/uci.cpp
++++ b/src/uci.cpp
+@@ -91,19 +91,10 @@
+     engine.set_on_verify_network([](const auto& s) { print_info_string(s); });
+ }
+ 
+-void UCIEngine::loop() {
+-    set_console_utf8();
+-    std::string token, cmd;
+-
+-    for (int i = 1; i < cli.argc; ++i)
+-        cmd += std::string(cli.argv[i]) + " ";
+-
+-    do
++void UCIEngine::command(const std::string& cmd) {
++    // Yichuan, 2026-12-20: process one message at a time.
++    std::string token;
+     {
+-        if (cli.argc == 1
+-            && !getline(std::cin, cmd))  // Wait for an input or an end-of-file (EOF) indication
+-            cmd = "quit";
+-
+         currentCmd = cmd;
+         std::istringstream is(cmd);
+ 
+@@ -185,7 +176,7 @@
+             sync_cout << "Unknown command: '" << cmd << "'. Type help for more information."
+                       << sync_endl;
+ 
+-    } while (token != "quit" && cli.argc <= 1);  // The command-line arguments are one-shot
++    }
+ }
+ 
+ Search::LimitsType UCIEngine::parse_limits(std::istream& is) {
+--- a/src/uci.h
++++ b/src/uci.h
+@@ -41,7 +41,7 @@
+    public:
+     UCIEngine(CommandLine cli);
+ 
+-    void loop();
++    void command(const std::string& cmd);  // Yichuan, 2026-12-20
+ 
+     static int         to_cp(Value v, const Position& pos);
+     static std::string format_score(const Score& s);
+--- a/src/main.cpp
++++ b/src/main.cpp
+@@ -28,34 +28,15 @@
+ 
+ using namespace Stockfish;
+ 
+-#ifdef UNIVERSAL_BINARY
+-namespace Stockfish {
+-
+-int main(int argc, char* argv[]);  // silence 'no previous declaration'
+-
+-__attribute__((used))  // keep main alive
+-#endif
+-
+-int main(int argc, char* argv[]) {
+-    std::cout << engine_info() << std::endl;
+-
+-    Attacks::init();
+-    Position::init();
+-
+-    auto cli = CommandLine(argc, argv);
+-    auto uci = std::make_unique<UCIEngine>(std::move(cli));
+-
+-    Tune::init(uci->engine_options());
+-
+-    uci->loop();
+-
+-    return 0;
++// Yichuan, 2026-12-20: synchronous UCI entry for the Web Worker.
++extern "C" void yichuan_uci(const char* command) {
++    static std::unique_ptr<UCIEngine> uci;
++    if (!uci)
++    {
++        Attacks::init();
++        Position::init();
++        uci = std::make_unique<UCIEngine>(CommandLine(0, nullptr));
++        Tune::init(uci->engine_options());
++    }
++    uci->command(command);
+ }
+-
+-#ifdef UNIVERSAL_BINARY
+-}  // namespace Stockfish
+-
+-    #ifdef UNIVERSAL_NEEDS_MAIN_SHIM
+-int main(int argc, char* argv[]) { return Stockfish::main(argc, argv); }
+-    #endif
+-#endif
