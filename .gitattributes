@@ -8,3 +8,4 @@
 *.zip binary
 *.nnue binary
 engine/pikafish binary
+engine/NNUE-License.md whitespace=cr-at-eol

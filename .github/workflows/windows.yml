@@ -1,0 +1,49 @@
+name: Windows desktop verification
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'windows/**'
+      - 'engine/**'
+      - 'web/**'
+      - 'native/bridge.js'
+      - '.github/workflows/windows.yml'
+permissions:
+  contents: read
+jobs:
+  windows:
+    runs-on: windows-2022
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+      - name: Build the 64-bit executable
+        run: python windows/build.py
+      - name: Check WebView2 runtime
+        shell: pwsh
+        run: |
+          $runtime = "${env:ProgramFiles(x86)}\Microsoft\EdgeWebView\Application"
+          if (!(Test-Path "$runtime\*\msedgewebview2.exe")) {
+            $installer = Join-Path $env:RUNNER_TEMP WebView2Setup.exe
+            Invoke-WebRequest -Uri 'https://go.microsoft.com/fwlink/p/?LinkId=2124703' -OutFile $installer
+            $sig = Get-AuthenticodeSignature $installer
+            if ($sig.Status -ne 'Valid' -or $sig.SignerCertificate.Subject -notlike '*Microsoft Corporation*') {
+              throw 'WebView2 bootstrapper signature check failed'
+            }
+            $p = Start-Process -FilePath $installer -ArgumentList '/silent','/install' -Wait -PassThru
+            if ($p.ExitCode -ne 0) { throw "WebView2 install failed $($p.ExitCode)" }
+          }
+      - name: Exercise WebView2, Pikafish, cancellation and Chinese scores
+        shell: pwsh
+        working-directory: dist/windows/Yichuan
+        run: |
+          Get-FileHash .\Yichuan.exe | Format-List
+          $p = Start-Process -FilePath .\Yichuan.exe -ArgumentList '--self-test' -PassThru
+          if (!$p.WaitForExit(105000)) { throw 'Self-test timed out' }
+          Get-Content .\Yichuan-self-test.log -Encoding UTF8
+          if ($p.ExitCode -ne 0) { throw "Self-test failed $($p.ExitCode)" }
